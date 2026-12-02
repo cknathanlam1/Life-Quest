@@ -95,11 +95,12 @@ save it on a shared device. **Copy setup link + edit token** puts it in the setu
   red 6 to 14 depending on how far past the line; the detail panel shows each square's cost. A level-up
   refills it.
 - **Daily checks** (30+ min workout, journaling) are rows at the bottom of the quest log, in the same
-  columns as the habits. Tap a square for today or yesterday, then **Yes, did it** or **No** in the
-  detail panel. Squares show Yes (green, +3 HP), No (red, no heal, no damage), dashed "Answer" when
-  still open, and gray before the check start date. No XP either way. Answers are sent as
-  `source: "check"` (`done: true` or `false`) with the same edit (INGEST) token; the API returns
-  `answer: "yes" | "no" | null` per day.
+  columns as the habits. Tap today's or yesterday's square to switch it: not answered or No → Yes,
+  Yes → No (the detail panel also has **Yes, did it** / **No** buttons). Yes is green (+3 HP), No is
+  red (no heal, no damage), and an open square is dashed "Tap". Days before the check start date
+  (Config `check_start_date`, 2026-12-01) are left blank and count for nothing. No XP either way.
+  Answers are sent as `source: "check"` (`done: true` or `false`) with the same edit (INGEST) token;
+  the API returns `answer: "yes" | "no" | null` per day.
 - At 0 HP the character moves to the **Graveyard** card and a new one starts at Lv 1 with a different body
   (mint with a sprout, lilac with ears, sky with an antenna, rose with a bow, then around again). The
   "since last visit" banner says who fell.

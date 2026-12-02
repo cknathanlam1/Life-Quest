@@ -35,17 +35,15 @@
     head.appendChild(iconEl('span', 'habit-ico check', 'check'));
     const text = el('div', 'row-text');
     text.appendChild(el('div', 'habit-name', habit.label));
-    const yes = habit.days.filter((d) => d.active && answerOf(d) === 'yes').length;
-    text.appendChild(el('div', 'habit-meta', `${yes}/${state.dates.length} yes · +${state.checks.heal} HP`));
+    const active = habit.days.filter((d) => d.active);
+    const yes = active.filter((d) => answerOf(d) === 'yes').length;
+    text.appendChild(el('div', 'habit-meta', `${yes}/${active.length} yes · +${state.checks.heal} HP`));
     head.appendChild(text);
     return head;
   }
 
   function fillCheckCell(cell, state, day, answer, editable) {
-    if (!day.active) {
-      cell.appendChild(el('span', 'mark', '—'));
-      cell.appendChild(el('span', '', 'Not yet'));
-    } else if (answer === 'yes') {
+    if (answer === 'yes') {
       cell.appendChild(iconEl('span', 'mark', 'check'));
       cell.appendChild(el('span', '', 'Yes'));
       cell.appendChild(el('span', 'pts', `+${state.checks.heal} HP`));
@@ -54,22 +52,33 @@
       cell.appendChild(el('span', '', 'No'));
     } else {
       cell.appendChild(el('span', 'mark', editable ? '?' : '—'));
-      cell.appendChild(el('span', '', editable ? 'Answer' : 'No answer'));
+      cell.appendChild(el('span', '', editable ? 'Tap' : 'No answer'));
     }
   }
 
+  /** Today and yesterday: a tap flips the answer (not answered or no → yes, yes → no). */
   function checkCell(state, habit, day, onSelect) {
+    if (!day.active) return blankCell(habit, day); // before the checks started: nothing, no heal
     const answer = answerOf(day);
-    const editable = day.active && LockIn.edit.isEditable(state, day.date);
-    const kind = !day.active ? 'inactive' : (answer || 'open');
-    const cell = el('button', `cell check-cell ${kind}${editable && !answer ? ' ask' : ''}`);
+    const editable = LockIn.edit.isEditable(state, day.date);
+    const cell = el('button', `cell check-cell ${answer || 'open'}${editable ? ' editable' : ''}${editable && !answer ? ' ask' : ''}`);
     cell.type = 'button';
     cell.dataset.habit = habit.key;
     cell.dataset.date = day.date;
     fillCheckCell(cell, state, day, answer, editable);
-    const what = !day.active ? 'not tracked yet' : (answer ? ANSWER_TEXT[answer] : 'not answered');
-    cell.setAttribute('aria-label', `${habit.label}, ${fmt.longDay(day.date)}: ${what}${editable ? '. Tap to answer' : ''}`);
-    cell.addEventListener('click', () => onSelect(habit.key, day.date, false));
+    const what = answer ? ANSWER_TEXT[answer] : 'not answered';
+    const next = answer === 'yes' ? 'no' : 'yes';
+    cell.setAttribute('aria-label', `${habit.label}, ${fmt.longDay(day.date)}: ${what}${editable ? `. Tap to mark ${next}` : ''}`);
+    cell.addEventListener('click', () => {
+      onSelect(habit.key, day.date, false);
+      if (editable) saveAnswer(habit, day, next === 'yes', cell);
+    });
+    return cell;
+  }
+
+  function blankCell(habit, day) {
+    const cell = el('div', 'check-blank');
+    cell.setAttribute('aria-label', `${habit.label}, ${fmt.longDay(day.date)}: not tracked yet`);
     return cell;
   }
 
@@ -80,7 +89,7 @@
     const sep = el('div', 'grid-sep');
     const label = el('div', 'grid-sep-in'); // sticky, so it stays in view when the grid is scrolled
     label.appendChild(el('span', 'pixel grid-sep-title', 'Daily checks'));
-    label.appendChild(el('span', 'grid-sep-note', `Did you do it? Yes heals ${state.checks.heal} HP · no XP`));
+    label.appendChild(el('span', 'grid-sep-note', `Tap today or yesterday to switch yes / no. Yes heals ${state.checks.heal} HP · no XP`));
     sep.appendChild(label);
     const nodes = [sep];
     habits.forEach((habit) => {
@@ -111,7 +120,7 @@
     inner.appendChild(title);
     inner.appendChild(el('div', 'detail-value', !day.active ? '—' : { yes: 'Done', no: 'Not done' }[answer] || '?'));
     const from = state.checks.start_date ? `Tracked from ${fmt.longDay(state.checks.start_date)}` : 'Not tracked yet';
-    inner.appendChild(el('div', 'detail-sub', !day.active ? from : (editable && !answer ? 'Did you do it? Answer below.' : '')));
+    inner.appendChild(el('div', 'detail-sub', !day.active ? from : (editable && !answer ? 'Did you do it? Tap the square or answer below.' : '')));
     inner.appendChild(el('hr'));
     const dl = el('dl');
     [['HP', answer === 'yes' && day.active ? `+${heal} HP` : 'No heal', ''],
@@ -156,11 +165,13 @@
     return true;
   }
 
-  async function saveAnswer(habit, day, done) {
+  async function saveAnswer(habit, day, done, cell) {
     if (!readyToSave(habit, day, done)) return;
     const app = LockIn.app;
     busy = true;
     setAnswerButtons(true);
+    if (cell) cell.classList.add('saving');
+    app.showStatus(`Saving: ${habit.label}, ${done ? 'yes' : 'no'}…`);
     try {
       await LockIn.edit.postEdit({ source: 'check', date: day.date, habit: habit.key, done });
       await app.reload();
@@ -176,6 +187,7 @@
     } finally {
       busy = false;
       setAnswerButtons(false);
+      if (cell) cell.classList.remove('saving'); // a reload replaces the cell anyway
     }
   }
 
