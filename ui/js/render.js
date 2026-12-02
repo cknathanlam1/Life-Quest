@@ -227,6 +227,7 @@
         nodes.push(habitCell(habit, day, onSelect, Boolean(LockIn.edit && LockIn.edit.isEditable(state, date))));
       });
     });
+    if (LockIn.lives) nodes.push(...LockIn.lives.checkRows(state, onSelect));
     $('questGrid').replaceChildren(...nodes);
     renderRiskLine(atRisk);
   }
@@ -287,6 +288,10 @@
     const habit = state.habits.find((h) => h.key === habitKey);
     const day = habit && habit.days.find((d) => d.date === date);
     const panel = $('detail');
+    if (!habit && LockIn.lives && LockIn.lives.renderCheckDetail(state, habitKey, date)) {
+      markSelected(habitKey, date);
+      return;
+    }
     if (!habit || !day) {
       panel.replaceChildren(el('div', 'detail-inner', 'Tap a square to see details.'));
       return;
@@ -397,6 +402,7 @@
   LockIn.render = {
     setDetailAddOn,
     el,
+    iconEl,
     reward: renderReward,
     header: renderHeader,
     character: renderCharacter,

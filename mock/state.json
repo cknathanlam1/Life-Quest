@@ -608,36 +608,43 @@
           {
             "date": "2026-11-16",
             "done": true,
+            "answer": "yes",
             "active": true
           },
           {
             "date": "2026-11-17",
             "done": false,
+            "answer": "no",
             "active": true
           },
           {
             "date": "2026-11-18",
             "done": false,
+            "answer": "no",
             "active": true
           },
           {
             "date": "2026-11-19",
             "done": true,
+            "answer": "yes",
             "active": true
           },
           {
             "date": "2026-11-20",
             "done": true,
+            "answer": "yes",
             "active": true
           },
           {
             "date": "2026-11-21",
             "done": false,
+            "answer": "no",
             "active": true
           },
           {
             "date": "2026-11-22",
             "done": false,
+            "answer": null,
             "active": true
           }
         ]
@@ -649,36 +656,43 @@
           {
             "date": "2026-11-16",
             "done": true,
+            "answer": "yes",
             "active": true
           },
           {
             "date": "2026-11-17",
             "done": true,
+            "answer": "yes",
             "active": true
           },
           {
             "date": "2026-11-18",
             "done": false,
+            "answer": "no",
             "active": true
           },
           {
             "date": "2026-11-19",
             "done": false,
+            "answer": null,
             "active": true
           },
           {
             "date": "2026-11-20",
             "done": true,
+            "answer": "yes",
             "active": true
           },
           {
             "date": "2026-11-21",
             "done": true,
+            "answer": "yes",
             "active": true
           },
           {
             "date": "2026-11-22",
             "done": true,
+            "answer": "yes",
             "active": true
           }
         ]

@@ -1,103 +1,181 @@
-/* Health-related cards: the daily checks (30+ min workout, journaling), which heal HP when ticked,
-   and the graveyard of characters that hit 0 HP. Ticks are sent as source "check" with the
-   INGEST token, like manual edits, and only for today and yesterday. */
+/* Health-related parts: the daily checks (30+ min workout, journaling), answered yes or no and
+   shown as rows of the quest log (a yes heals HP), and the graveyard of characters that hit 0 HP.
+   Answers are sent as source "check" with the INGEST token, like manual edits, and only for
+   today and yesterday. */
 (function (LockIn) {
   'use strict';
 
   const fmt = LockIn.fmt;
   const $ = (id) => document.getElementById(id);
   const el = (...args) => LockIn.render.el(...args);
+  const iconEl = (...args) => LockIn.render.iconEl(...args);
 
   const HABIT_NAMES = { exercise: 'Exercise', sleep: 'Sleep', phone: 'Phone', laptop: 'Laptop' };
+  const ANSWER_TEXT = { yes: 'Yes', no: 'No' };
   let busy = false;
 
   /* ---------- Daily checks ---------- */
-  function checkCell(state, habit, day) {
-    const editable = day.active && LockIn.edit.isEditable(state, day.date);
-    const cls = `check ${day.done ? 'done' : 'open'}${day.active ? '' : ' inactive'}${editable ? ' editable' : ''}`;
-    const cell = el(editable ? 'button' : 'div', cls);
-    const when = fmt.longDay(day.date);
+
+  /** 'yes', 'no' or null. Older API answers carry only `done`: read that as yes or not answered. */
+  function answerOf(day) {
+    if (day.answer === 'yes' || day.answer === 'no' || day.answer === null) return day.answer;
+    return day.done ? 'yes' : null;
+  }
+
+  function checkHabits(state) {
+    return state.checks && Array.isArray(state.checks.habits) ? state.checks.habits : [];
+  }
+
+  function isCheckKey(state, key) {
+    return checkHabits(state).some((h) => h.key === key);
+  }
+
+  function checkHead(state, habit) {
+    const head = el('div', 'row-head check-head');
+    head.appendChild(iconEl('span', 'habit-ico check', 'check'));
+    const text = el('div', 'row-text');
+    text.appendChild(el('div', 'habit-name', habit.label));
+    const yes = habit.days.filter((d) => d.active && answerOf(d) === 'yes').length;
+    text.appendChild(el('div', 'habit-meta', `${yes}/${state.dates.length} yes · +${state.checks.heal} HP`));
+    head.appendChild(text);
+    return head;
+  }
+
+  function fillCheckCell(cell, state, day, answer, editable) {
     if (!day.active) {
       cell.appendChild(el('span', 'mark', '—'));
-      cell.setAttribute('aria-label', `${habit.label}, ${when}: not tracked yet`);
-      return cell;
+      cell.appendChild(el('span', '', 'Not yet'));
+    } else if (answer === 'yes') {
+      cell.appendChild(iconEl('span', 'mark', 'check'));
+      cell.appendChild(el('span', '', 'Yes'));
+      cell.appendChild(el('span', 'pts', `+${state.checks.heal} HP`));
+    } else if (answer === 'no') {
+      cell.appendChild(iconEl('span', 'mark', 'cross'));
+      cell.appendChild(el('span', '', 'No'));
+    } else {
+      cell.appendChild(el('span', 'mark', editable ? '?' : '—'));
+      cell.appendChild(el('span', '', editable ? 'Answer' : 'No answer'));
     }
-    cell.appendChild(el('span', 'mark', day.done ? '✓' : ''));
-    if (day.done) cell.appendChild(el('span', 'pts', `+${state.checks.heal} HP`));
-    const label = `${habit.label}, ${when}: ${day.done ? 'done' : 'not done'}`;
-    if (!editable) {
-      cell.setAttribute('aria-label', label);
-      return cell;
-    }
+  }
+
+  function checkCell(state, habit, day, onSelect) {
+    const answer = answerOf(day);
+    const editable = day.active && LockIn.edit.isEditable(state, day.date);
+    const kind = !day.active ? 'inactive' : (answer || 'open');
+    const cell = el('button', `cell check-cell ${kind}${editable && !answer ? ' ask' : ''}`);
     cell.type = 'button';
-    cell.setAttribute('aria-pressed', day.done ? 'true' : 'false');
-    cell.setAttribute('aria-label', `${label}. Tap to ${day.done ? 'untick' : 'tick'}`);
-    cell.addEventListener('click', () => toggle(habit, day));
+    cell.dataset.habit = habit.key;
+    cell.dataset.date = day.date;
+    fillCheckCell(cell, state, day, answer, editable);
+    const what = !day.active ? 'not tracked yet' : (answer ? ANSWER_TEXT[answer] : 'not answered');
+    cell.setAttribute('aria-label', `${habit.label}, ${fmt.longDay(day.date)}: ${what}${editable ? '. Tap to answer' : ''}`);
+    cell.addEventListener('click', () => onSelect(habit.key, day.date, false));
     return cell;
   }
 
-  function renderChecks(state) {
-    const checks = state.checks;
-    const card = $('checksCard');
-    card.hidden = !checks || !Array.isArray(checks.habits);
-    if (card.hidden) return;
-    const nodes = [el('div', 'row-head corner')];
-    state.dates.forEach((d) => {
-      const isToday = d === state.today;
-      nodes.push(el('div', `col-head${isToday ? ' today' : ''}`, isToday ? 'Today' : fmt.dayColumn(d)));
+  /** Quest grid nodes for the checks: a divider row, then one row per check habit. */
+  function checkRows(state, onSelect) {
+    const habits = checkHabits(state);
+    if (!habits.length) return [];
+    const sep = el('div', 'grid-sep');
+    const label = el('div', 'grid-sep-in'); // sticky, so it stays in view when the grid is scrolled
+    label.appendChild(el('span', 'pixel grid-sep-title', 'Daily checks'));
+    label.appendChild(el('span', 'grid-sep-note', `Did you do it? Yes heals ${state.checks.heal} HP · no XP`));
+    sep.appendChild(label);
+    const nodes = [sep];
+    habits.forEach((habit) => {
+      nodes.push(checkHead(state, habit));
+      const byDate = new Map(habit.days.map((d) => [d.date, d]));
+      state.dates.forEach((date) => {
+        const day = byDate.get(date) || { date, done: false, answer: null, active: false };
+        nodes.push(checkCell(state, habit, day, onSelect));
+      });
     });
-    checks.habits.forEach((habit) => {
-      const head = el('div', 'row-head');
-      const text = el('div', 'row-text');
-      text.appendChild(el('div', 'habit-name', habit.label));
-      const done = habit.days.filter((d) => d.active && d.done).length;
-      text.appendChild(el('div', 'habit-meta', `${done}/${state.dates.length} · +${checks.heal} HP`));
-      head.appendChild(text);
-      nodes.push(head);
-      habit.days.forEach((day) => nodes.push(checkCell(state, habit, day)));
-    });
-    $('checksGrid').replaceChildren(...nodes);
-    const from = checks.start_date && checks.start_date > state.dates[0] ? ` Tracked from ${fmt.longDay(checks.start_date)}.` : '';
-    $('checksHint').textContent = `Tap today or yesterday to tick. Each tick heals ${checks.heal} HP. No XP.${from}`;
+    return nodes;
   }
 
-  async function toggle(habit, day) {
+  /** Detail panel for a check square, with Yes / No buttons for today and yesterday. */
+  function renderCheckDetail(state, key, date) {
+    const habit = checkHabits(state).find((h) => h.key === key);
+    const day = habit && habit.days.find((d) => d.date === date);
+    if (!day) return false;
+    const answer = answerOf(day);
+    const heal = state.checks.heal;
+    const editable = day.active && LockIn.edit.isEditable(state, day.date);
+    const inner = el('div', 'detail-inner');
+    inner.appendChild(el('div', 'detail-date', fmt.longDay(day.date)));
+    const title = el('div', 'detail-title');
+    title.appendChild(el('h2', 'pixel', habit.label));
+    const badgeCls = !day.active ? 'missing' : { yes: 'green', no: 'red' }[answer] || 'pending';
+    title.appendChild(el('span', `badge ${badgeCls}`, !day.active ? 'Not tracked' : ANSWER_TEXT[answer] || 'No answer'));
+    inner.appendChild(title);
+    inner.appendChild(el('div', 'detail-value', !day.active ? '—' : { yes: 'Done', no: 'Not done' }[answer] || '?'));
+    const from = state.checks.start_date ? `Tracked from ${fmt.longDay(state.checks.start_date)}` : 'Not tracked yet';
+    inner.appendChild(el('div', 'detail-sub', !day.active ? from : (editable && !answer ? 'Did you do it? Answer below.' : '')));
+    inner.appendChild(el('hr'));
+    const dl = el('dl');
+    [['HP', answer === 'yes' && day.active ? `+${heal} HP` : 'No heal', ''],
+      ['Rule', `Yes heals ${heal} HP. No heals nothing and costs nothing. No XP either way.`, 'rule']]
+      .forEach(([k, v, cls]) => { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', cls, v)); });
+    inner.appendChild(dl);
+    if (editable) inner.appendChild(answerBar(habit, day, answer));
+    else if (day.active) inner.appendChild(el('p', 'edit-hint check-hint', 'Only today and yesterday can be answered.'));
+    $('detail').replaceChildren(inner);
+    return true;
+  }
+
+  function answerBar(habit, day, answer) {
+    const bar = el('div', 'edit-bar check-answer');
+    [['yes', 'Yes, did it'], ['no', 'No']].forEach(([value, text]) => {
+      const btn = el('button', `btn answer-${value}${answer === value ? ' chosen' : ''}`, text);
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', answer === value ? 'true' : 'false');
+      btn.addEventListener('click', () => { if (answer !== value) saveAnswer(habit, day, value === 'yes'); });
+      bar.appendChild(btn);
+    });
+    return bar;
+  }
+
+  function setAnswerButtons(disabled) {
+    document.querySelectorAll('#detail .check-answer .btn').forEach((b) => { b.disabled = disabled; });
+  }
+
+  /** Returns false when the answer can't be sent yet (and says why). */
+  function readyToSave(habit, day, done) {
     const app = LockIn.app;
-    if (busy) {
-      app.showStatus('Still saving the last tick…');
-      return;
-    }
-    if (app.source === 'mock') {
-      app.showStatus('Sample data: ticks are not sent anywhere.');
-      return;
-    }
+    if (busy) { app.showStatus('Still saving the last answer…'); return false; }
+    if (app.source === 'mock') { app.showStatus('Sample data: answers are not sent anywhere.'); return false; }
     if (!LockIn.edit.isEditable(app.state(), day.date)) {
-      app.showStatus('Only today and yesterday can be ticked. Refresh the page.', true);
-      return;
+      app.showStatus('Only today and yesterday can be answered. Refresh the page.', true);
+      return false;
     }
     if (!LockIn.store.get(LockIn.store.KEYS.ingestToken)) {
-      app.askIngestToken(() => toggle(habit, day));
-      return;
+      app.askIngestToken(() => saveAnswer(habit, day, done));
+      return false;
     }
+    return true;
+  }
+
+  async function saveAnswer(habit, day, done) {
+    if (!readyToSave(habit, day, done)) return;
+    const app = LockIn.app;
     busy = true;
-    document.querySelectorAll('#checksGrid button.check').forEach((b) => { b.disabled = true; });
-    const done = !day.done;
-    const payload = { source: 'check', date: day.date, habit: habit.key, done };
+    setAnswerButtons(true);
     try {
-      await LockIn.edit.postEdit(payload);
+      await LockIn.edit.postEdit({ source: 'check', date: day.date, habit: habit.key, done });
       await app.reload();
       const dayText = day.date === app.state().today ? 'today' : 'yesterday';
-      app.showStatus(`${done ? 'Ticked' : 'Unticked'}: ${habit.label}, ${dayText}.`);
+      app.showStatus(`Saved: ${habit.label}, ${dayText}: ${done ? 'yes' : 'no'}.`);
     } catch (err) {
       if (err instanceof LockIn.edit.EditAuthError) {
         LockIn.store.remove(LockIn.store.KEYS.ingestToken);
-        app.askIngestToken(() => toggle(habit, day), err.message);
+        app.askIngestToken(() => saveAnswer(habit, day, done), err.message);
       } else {
         app.showStatus(`Not saved: ${err.message}`, true);
       }
     } finally {
       busy = false;
-      document.querySelectorAll('#checksGrid button.check').forEach((b) => { b.disabled = false; });
+      setAnswerButtons(false);
     }
   }
 
@@ -135,5 +213,5 @@
       : 'At 0 HP your character ends up here and a new one starts at Lv 1.';
   }
 
-  LockIn.lives = { renderChecks, renderGraveyard };
+  LockIn.lives = { checkRows, renderCheckDetail, isCheckKey, renderGraveyard };
 })(window.LockIn = window.LockIn || {});

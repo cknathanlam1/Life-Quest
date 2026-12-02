@@ -87,10 +87,11 @@
     R.header(state, source);
     R.character(state);
     R.questGrid(state, select);
-    LockIn.lives.renderChecks(state);
     R.events(state);
     LockIn.lives.renderGraveyard(state);
-    const stillValid = selection && state.habits.some((h) => h.key === selection.habit) && state.dates.includes(selection.date);
+    const knownKey = selection && (state.habits.some((h) => h.key === selection.habit)
+      || LockIn.lives.isCheckKey(state, selection.habit));
+    const stillValid = knownKey && state.dates.includes(selection.date);
     if (!stillValid) selection = R.defaultSelection(state);
     if (selection) R.detail(state, selection.habit, selection.date);
     $('app').hidden = false;

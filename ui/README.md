@@ -94,8 +94,12 @@ save it on a shared device. **Copy setup link + edit token** puts it in the setu
 - The **HP bar** sits under the sprite (green above 55%, yellow from 30%, red below). Yellow days cost 2 HP,
   red 6 to 14 depending on how far past the line; the detail panel shows each square's cost. A level-up
   refills it.
-- **Daily checks** (30+ min workout, journaling): tap today's or yesterday's square to tick or untick it.
-  Each tick heals 3 HP and earns no XP. Ticks are sent as `source: "check"` with the same edit (INGEST) token.
+- **Daily checks** (30+ min workout, journaling) are rows at the bottom of the quest log, in the same
+  columns as the habits. Tap a square for today or yesterday, then **Yes, did it** or **No** in the
+  detail panel. Squares show Yes (green, +3 HP), No (red, no heal, no damage), dashed "Answer" when
+  still open, and gray before the check start date. No XP either way. Answers are sent as
+  `source: "check"` (`done: true` or `false`) with the same edit (INGEST) token; the API returns
+  `answer: "yes" | "no" | null` per day.
 - At 0 HP the character moves to the **Graveyard** card and a new one starts at Lv 1 with a different body
   (mint with a sprout, lilac with ears, sky with an antenna, rose with a bow, then around again). The
   "since last visit" banner says who fell.
