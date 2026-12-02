@@ -96,7 +96,9 @@ save it on a shared device. **Copy setup link + edit token** puts it in the setu
   refills it.
 - **Daily checks** (30+ min workout, journaling) are rows at the bottom of the quest log, in the same
   columns as the habits. Tap today's or yesterday's square to switch it: not answered or No → Yes,
-  Yes → No (the detail panel also has **Yes, did it** / **No** buttons). Yes is green (+3 HP), No is
+  Yes → No (the detail panel also has **Yes, did it** / **No** buttons). The square flips at once;
+  the save (~3 s) and a reload for HP run in the background, in tap order, and a failed save puts
+  the square back with an error. Yes is green (+3 HP), No is
   red (no heal, no damage), and an open square is dashed "Tap". Days before the check start date
   (Config `check_start_date`, 2026-12-01) are left blank and count for nothing. No XP either way.
   Answers are sent as `source: "check"` (`done: true` or `false`) with the same edit (INGEST) token;

@@ -457,4 +457,3 @@ h1, h2, p { margin: 0; }
 }
 .check-blank { min-height: 76px; margin-bottom: 4px; } /* before the checks started: nothing shown */
 .cell.check-cell.editable:hover { filter: brightness(1.04); }
-.cell.check-cell.saving { opacity: .55; cursor: progress; }

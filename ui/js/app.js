@@ -293,6 +293,7 @@
     askIngestToken,
     showStatus,
     reload: () => load(), // resolves when the refetch is rendered
+    rerender: (state) => render(state), // draw a locally changed copy, e.g. a check answered before the save is back
     state: () => current,
   };
 

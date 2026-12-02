@@ -12,7 +12,6 @@
 
   const HABIT_NAMES = { exercise: 'Exercise', sleep: 'Sleep', phone: 'Phone', laptop: 'Laptop' };
   const ANSWER_TEXT = { yes: 'Yes', no: 'No' };
-  let busy = false;
 
   /* ---------- Daily checks ---------- */
 
@@ -71,7 +70,7 @@
     cell.setAttribute('aria-label', `${habit.label}, ${fmt.longDay(day.date)}: ${what}${editable ? `. Tap to mark ${next}` : ''}`);
     cell.addEventListener('click', () => {
       onSelect(habit.key, day.date, false);
-      if (editable) saveAnswer(habit, day, next === 'yes', cell);
+      if (editable) saveAnswer(habit, day, next === 'yes');
     });
     return cell;
   }
@@ -145,14 +144,19 @@
     return bar;
   }
 
-  function setAnswerButtons(disabled) {
-    document.querySelectorAll('#detail .check-answer .btn').forEach((b) => { b.disabled = disabled; });
+  /** A copy of the state with one check answered; nothing else changes. */
+  function withAnswer(state, key, date, done) {
+    const answer = done ? 'yes' : 'no';
+    const habits = state.checks.habits.map((h) => (h.key !== key ? h : {
+      ...h,
+      days: h.days.map((d) => (d.date === date ? { ...d, answer, done } : d)),
+    }));
+    return { ...state, checks: { ...state.checks, habits } };
   }
 
   /** Returns false when the answer can't be sent yet (and says why). */
   function readyToSave(habit, day, done) {
     const app = LockIn.app;
-    if (busy) { app.showStatus('Still saving the last answer…'); return false; }
     if (app.source === 'mock') { app.showStatus('Sample data: answers are not sent anywhere.'); return false; }
     if (!LockIn.edit.isEditable(app.state(), day.date)) {
       app.showStatus('Only today and yesterday can be answered. Refresh the page.', true);
@@ -165,29 +169,49 @@
     return true;
   }
 
-  async function saveAnswer(habit, day, done, cell) {
+  /* Optimistic: the square flips at once, the save runs in the background. Saves go out one
+     after another in tap order (so the last tap wins), and once none are left the page reloads
+     to pick up HP and counts from the server. A failed save reloads too, which puts the
+     square back to what the server has. */
+  let saveChain = Promise.resolve();
+  let savesPending = 0;
+  let saveError = ''; // shown after the reload, which would otherwise clear it
+
+  function saveAnswer(habit, day, done) {
     if (!readyToSave(habit, day, done)) return;
     const app = LockIn.app;
-    busy = true;
-    setAnswerButtons(true);
-    if (cell) cell.classList.add('saving');
-    app.showStatus(`Saving: ${habit.label}, ${done ? 'yes' : 'no'}…`);
-    try {
-      await LockIn.edit.postEdit({ source: 'check', date: day.date, habit: habit.key, done });
-      await app.reload();
-      const dayText = day.date === app.state().today ? 'today' : 'yesterday';
-      app.showStatus(`Saved: ${habit.label}, ${dayText}: ${done ? 'yes' : 'no'}.`);
-    } catch (err) {
-      if (err instanceof LockIn.edit.EditAuthError) {
-        LockIn.store.remove(LockIn.store.KEYS.ingestToken);
-        app.askIngestToken(() => saveAnswer(habit, day, done), err.message);
-      } else {
-        app.showStatus(`Not saved: ${err.message}`, true);
-      }
-    } finally {
-      busy = false;
-      setAnswerButtons(false);
-      if (cell) cell.classList.remove('saving'); // a reload replaces the cell anyway
+    app.rerender(withAnswer(app.state(), habit.key, day.date, done));
+    savesPending += 1;
+    const payload = { source: 'check', date: day.date, habit: habit.key, done };
+    saveChain = saveChain
+      .then(() => LockIn.edit.postEdit(payload))
+      .catch((err) => onSaveError(err, habit, day, done))
+      .finally(() => afterSave(habit, day, done));
+  }
+
+  function onSaveError(err, habit, day, done) {
+    const app = LockIn.app;
+    if (err instanceof LockIn.edit.EditAuthError) {
+      LockIn.store.remove(LockIn.store.KEYS.ingestToken);
+      app.askIngestToken(() => saveAnswer(habit, day, done), err.message);
+    } else {
+      saveError = `Not saved: ${habit.label} (${err.message}). The square was put back.`;
+    }
+  }
+
+  async function afterSave(habit, day, done) {
+    savesPending -= 1;
+    if (savesPending > 0) return;
+    const error = saveError;
+    saveError = '';
+    await LockIn.app.reload();
+    // A rejected token was forgotten; its dialog is open and saves again once a new one is pasted.
+    const tokenRejected = !LockIn.store.get(LockIn.store.KEYS.ingestToken);
+    if (error) {
+      LockIn.app.showStatus(error, true);
+    } else if (!tokenRejected) {
+      const dayText = day.date === LockIn.app.state().today ? 'today' : 'yesterday';
+      LockIn.app.showStatus(`Saved: ${habit.label}, ${dayText}: ${done ? 'yes' : 'no'}.`);
     }
   }
 
