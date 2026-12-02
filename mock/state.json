@@ -12,22 +12,83 @@
     "2026-11-22"
   ],
   "character": {
-    "name": "Nathan",
-    "level": 4,
-    "xp": 1019,
-    "level_xp": 900,
-    "next_level_xp": 1600,
-    "xp_to_next": 581,
-    "hp": 69,
+    "name": "Nathan II",
+    "life": 2,
+    "born": "2026-10-30",
+    "level": 3,
+    "xp": 835,
+    "level_xp": 400,
+    "next_level_xp": 900,
+    "xp_to_next": 65,
+    "hp": 21,
     "hp_max": 100,
-    "hp_counts": {
-      "green": 13,
-      "yellow": 7,
-      "red": 4
+    "hp_days": [
+      {
+        "date": "2026-11-16",
+        "damage": 2,
+        "heal": 6,
+        "hp": 50,
+        "level_up": false,
+        "died": false
+      },
+      {
+        "date": "2026-11-17",
+        "damage": 8,
+        "heal": 3,
+        "hp": 45,
+        "level_up": false,
+        "died": false
+      },
+      {
+        "date": "2026-11-18",
+        "damage": 16,
+        "heal": 0,
+        "hp": 29,
+        "level_up": false,
+        "died": false
+      },
+      {
+        "date": "2026-11-19",
+        "damage": 9,
+        "heal": 3,
+        "hp": 23,
+        "level_up": false,
+        "died": false
+      },
+      {
+        "date": "2026-11-20",
+        "damage": 12,
+        "heal": 6,
+        "hp": 17,
+        "level_up": false,
+        "died": false
+      },
+      {
+        "date": "2026-11-21",
+        "damage": 2,
+        "heal": 3,
+        "hp": 18,
+        "level_up": false,
+        "died": false
+      },
+      {
+        "date": "2026-11-22",
+        "damage": 0,
+        "heal": 3,
+        "hp": 21,
+        "level_up": false,
+        "died": false
+      }
+    ],
+    "hp_rules": {
+      "yellow": 2,
+      "red": 6,
+      "red_extra": 8,
+      "heal_check": 3
     },
     "mood": {
-      "key": "okay",
-      "label": "Doing okay"
+      "key": "drained",
+      "label": "Running on empty"
     },
     "skills": [
       {
@@ -39,7 +100,7 @@
         "events": [
           "other"
         ],
-        "xp": 192,
+        "xp": 151,
         "week_xp": 51,
         "calendar_xp": 4
       },
@@ -52,7 +113,7 @@
         "events": [
           "socials"
         ],
-        "xp": 291,
+        "xp": 247,
         "week_xp": 76,
         "calendar_xp": 10
       },
@@ -65,7 +126,7 @@
         "events": [
           "meetings"
         ],
-        "xp": 252,
+        "xp": 206,
         "week_xp": 57,
         "calendar_xp": 5
       },
@@ -78,7 +139,7 @@
         "events": [
           "classes"
         ],
-        "xp": 284,
+        "xp": 231,
         "week_xp": 67,
         "calendar_xp": 16
       }
@@ -101,6 +162,7 @@
           "display": "52 min",
           "points": 11,
           "streak": 1,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -115,6 +177,7 @@
           "display": "20 min",
           "points": 6,
           "streak": 2,
+          "damage": 2,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -129,6 +192,7 @@
           "display": "None",
           "points": 0,
           "streak": 0,
+          "damage": 14,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -143,6 +207,7 @@
           "display": "48 min",
           "points": 11,
           "streak": 1,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -157,6 +222,7 @@
           "display": "60 min",
           "points": 12,
           "streak": 2,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -171,6 +237,7 @@
           "display": "30 min",
           "points": 7,
           "streak": 3,
+          "damage": 2,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -185,6 +252,7 @@
           "display": "",
           "points": 0,
           "streak": 3,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -210,6 +278,7 @@
           "display": "7.4 h",
           "points": 13,
           "streak": 3,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -226,6 +295,7 @@
           "display": "7.2 h",
           "points": 14,
           "streak": 4,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -242,6 +312,7 @@
           "display": "6.6 h",
           "points": 8,
           "streak": 5,
+          "damage": 2,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -258,6 +329,7 @@
           "display": "5.7 h",
           "points": 0,
           "streak": 0,
+          "damage": 7,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -274,6 +346,7 @@
           "display": "6.8 h",
           "points": 6,
           "streak": 1,
+          "damage": 2,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -290,6 +363,7 @@
           "display": "7.6 h",
           "points": 12,
           "streak": 2,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -306,6 +380,7 @@
           "display": "7.3 h",
           "points": 13,
           "streak": 3,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -333,6 +408,7 @@
           "display": "72 min",
           "points": 8,
           "streak": 5,
+          "damage": 2,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -345,6 +421,7 @@
           "display": "95 min",
           "points": 0,
           "streak": 0,
+          "damage": 6,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -357,6 +434,7 @@
           "display": "40 min",
           "points": 11,
           "streak": 1,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -369,6 +447,7 @@
           "display": "55 min",
           "points": 12,
           "streak": 2,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -381,6 +460,7 @@
           "display": "~80 min",
           "points": 7,
           "streak": 3,
+          "damage": 2,
           "estimated": true,
           "edited": false,
           "scored": true,
@@ -393,6 +473,7 @@
           "display": "48 min",
           "points": 14,
           "streak": 4,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -405,6 +486,7 @@
           "display": "34 min",
           "points": 0,
           "streak": 4,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -428,6 +510,7 @@
           "display": "",
           "points": 0,
           "streak": 4,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -440,6 +523,7 @@
           "display": "45 min",
           "points": 15,
           "streak": 5,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -452,6 +536,7 @@
           "display": "20 min",
           "points": 16,
           "streak": 6,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -464,6 +549,7 @@
           "display": "70 min",
           "points": 9,
           "streak": 7,
+          "damage": 2,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -476,6 +562,7 @@
           "display": "110 min",
           "points": 0,
           "streak": 0,
+          "damage": 8,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -488,6 +575,7 @@
           "display": "35 min",
           "points": 11,
           "streak": 1,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
@@ -500,12 +588,112 @@
           "display": "",
           "points": 0,
           "streak": 1,
+          "damage": 0,
           "estimated": false,
           "edited": false,
           "scored": true,
           "detail": {}
         }
       ]
+    }
+  ],
+  "checks": {
+    "start_date": "2026-11-16",
+    "heal": 3,
+    "habits": [
+      {
+        "key": "workout",
+        "label": "30+ min workout",
+        "days": [
+          {
+            "date": "2026-11-16",
+            "done": true,
+            "active": true
+          },
+          {
+            "date": "2026-11-17",
+            "done": false,
+            "active": true
+          },
+          {
+            "date": "2026-11-18",
+            "done": false,
+            "active": true
+          },
+          {
+            "date": "2026-11-19",
+            "done": true,
+            "active": true
+          },
+          {
+            "date": "2026-11-20",
+            "done": true,
+            "active": true
+          },
+          {
+            "date": "2026-11-21",
+            "done": false,
+            "active": true
+          },
+          {
+            "date": "2026-11-22",
+            "done": false,
+            "active": true
+          }
+        ]
+      },
+      {
+        "key": "journal",
+        "label": "Journaling",
+        "days": [
+          {
+            "date": "2026-11-16",
+            "done": true,
+            "active": true
+          },
+          {
+            "date": "2026-11-17",
+            "done": true,
+            "active": true
+          },
+          {
+            "date": "2026-11-18",
+            "done": false,
+            "active": true
+          },
+          {
+            "date": "2026-11-19",
+            "done": false,
+            "active": true
+          },
+          {
+            "date": "2026-11-20",
+            "done": true,
+            "active": true
+          },
+          {
+            "date": "2026-11-21",
+            "done": true,
+            "active": true
+          },
+          {
+            "date": "2026-11-22",
+            "done": true,
+            "active": true
+          }
+        ]
+      }
+    ]
+  },
+  "graveyard": [
+    {
+      "life": 1,
+      "name": "Nathan",
+      "born": "2026-10-26",
+      "died": "2026-10-29",
+      "level": 1,
+      "xp": 80,
+      "cause": "exercise"
     }
   ],
   "events": {

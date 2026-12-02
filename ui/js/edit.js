@@ -36,10 +36,13 @@
   /* ---------- Request ---------- */
   class EditAuthError extends Error {}
 
-  /** POST one manual edit. text/plain keeps it a "simple" request (no CORS preflight). */
+  /**
+   * POST one write (source "manual" unless the payload names another, e.g. "check").
+   * text/plain keeps it a "simple" request (no CORS preflight).
+   */
   async function postEdit(payload) {
     const app = LockIn.app;
-    const body = JSON.stringify({ ...payload, token: LockIn.store.get(LockIn.store.KEYS.ingestToken), source: 'manual' });
+    const body = JSON.stringify({ source: 'manual', ...payload, token: LockIn.store.get(LockIn.store.KEYS.ingestToken) });
     const res = await fetch(app.API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -214,5 +217,5 @@
     inner.appendChild(box);
   }
 
-  LockIn.edit = { attach, isEditable, readForm };
+  LockIn.edit = { attach, isEditable, readForm, postEdit, EditAuthError };
 })(window.LockIn = window.LockIn || {});

@@ -87,7 +87,9 @@
     R.header(state, source);
     R.character(state);
     R.questGrid(state, select);
+    LockIn.lives.renderChecks(state);
     R.events(state);
+    LockIn.lives.renderGraveyard(state);
     const stillValid = selection && state.habits.some((h) => h.key === selection.habit) && state.dates.includes(selection.date);
     if (!stillValid) selection = R.defaultSelection(state);
     if (selection) R.detail(state, selection.habit, selection.date);
@@ -290,6 +292,7 @@
     askIngestToken,
     showStatus,
     reload: () => load(), // resolves when the refetch is rendered
+    state: () => current,
   };
 
   function start() {

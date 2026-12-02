@@ -36,6 +36,9 @@
   /** What changed since a saved snapshot ({xp, level, skills:{KEY: xp}}), or null if nothing. */
   function sinceLastVisit(prev, ch) {
     if (!prev || typeof prev.xp !== 'number') return null;
+    if (typeof prev.life === 'number' && typeof ch.life === 'number' && ch.life > prev.life) {
+      return { died: true, fallen: prev.name || 'Your character', name: ch.name };
+    }
     const xp = ch.xp - prev.xp;
     const levelUp = ch.level > prev.level;
     if (xp <= 0 && !levelUp) return null;
@@ -49,7 +52,7 @@
   function snapshot(ch) {
     const skills = {};
     (ch.skills || []).forEach((s) => { skills[s.key] = s.xp; });
-    return { xp: ch.xp, level: ch.level, skills };
+    return { xp: ch.xp, level: ch.level, skills, life: ch.life, name: ch.name };
   }
 
   LockIn.progress = {

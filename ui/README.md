@@ -1,8 +1,10 @@
 # Life Quest UI
 
 The dashboard was renamed from "Lock-In" to "Life Quest" on 2026-11-21. Internal names
-(the `LockIn` JavaScript namespace, `lockin.*` localStorage keys, the `lock-in-dashboard`
-repo and URL) were kept so saved tokens and links keep working.
+(the `LockIn` JavaScript namespace, `lockin.*` localStorage keys) were kept so saved tokens keep
+working. On 2026-11-24 the Pages repo was renamed to `Life-Quest`, so the site moved to
+<https://cknathanlam1.github.io/Life-Quest/>; the old `/lock-in-dashboard/` address now 404s
+(GitHub redirects repo URLs, not Pages URLs). Saved tokens carry over: localStorage is per origin.
 
 A static dashboard page: plain HTML, CSS and JS, no build step, no trackers. It renders the
 state JSON (contract version 1, see the main [README](../README.md#state-schema-version-1)).
@@ -14,6 +16,8 @@ ui/
   js/format.js    date / number formatting
   js/sprite.js    pixel character (SVG), one face per mood
   js/render.js    turns the JSON into the page
+  js/edit.js      manual edits for yesterday and today
+  js/lives.js     daily checks (tick to heal) and the graveyard
   js/app.js       loading, READ token, menu
 ```
 
@@ -46,12 +50,12 @@ chats. A `localhost` link only works on the same computer; for the iPhone, use t
 
 ## Host it
 
-**Live at <https://cknathanlam1.github.io/lock-in-dashboard/>** (redirects to `/ui/`), served by
-GitHub Pages from the public repo `cknathanlam1/lock-in-dashboard`, branch `main`. That repo holds
+**Live at <https://cknathanlam1.github.io/Life-Quest/>** (redirects to `/ui/`), served by
+GitHub Pages from the public repo `cknathanlam1/Life-Quest`, branch `main`. That repo holds
 only this `ui/` folder, `mock/state.json`, a root redirect, `robots.txt` (disallow all) and
 `.nojekyll`; the rest of this project is not published.
 
-To redeploy after changing the UI: commit, then run `sh ui/publish.sh <path to a lock-in-dashboard clone>`
+To redeploy after changing the UI: commit, then run `sh ui/publish.sh <path to a Life-Quest clone>`
 from the repo root. It copies `ui/` and `mock/state.json`, replaces `?v=dev` on the CSS and JS links with
 the commit hash (GitHub Pages lets browsers cache files for 10 minutes, so this stops a new page
 loading old scripts), commits and pushes. Pages rebuilds in about a minute.
@@ -84,6 +88,17 @@ which avoids a CORS preflight. Writes need the **INGEST** token, not the READ to
 for it on the first edit and keeps it in `localStorage` under `lockin.ingestToken`, apart from the
 READ token. **Forget edit token** in the menu removes it. The INGEST token can write data, so don't
 save it on a shared device. **Copy setup link + edit token** puts it in the setup link (`#token=…&ingest=…`) so another device can edit without typing it; that link can change your data, so send it only to yourself. Plain **Copy setup link** never includes it.
+
+## Health, checks and the graveyard
+
+- The **HP bar** sits under the sprite (green above 55%, yellow from 30%, red below). Yellow days cost 2 HP,
+  red 6 to 14 depending on how far past the line; the detail panel shows each square's cost. A level-up
+  refills it.
+- **Daily checks** (30+ min workout, journaling): tap today's or yesterday's square to tick or untick it.
+  Each tick heals 3 HP and earns no XP. Ticks are sent as `source: "check"` with the same edit (INGEST) token.
+- At 0 HP the character moves to the **Graveyard** card and a new one starts at Lv 1 with a different body
+  (mint with a sprout, lilac with ears, sky with an antenna, rose with a bow, then around again). The
+  "since last visit" banner says who fell.
 
 ## Game feel
 

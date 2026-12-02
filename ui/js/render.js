@@ -52,7 +52,7 @@
   function renderCharacter(state) {
     const ch = state.character;
     const mood = ch.mood || { key: 'unknown', label: 'Unknown' };
-    $('sprite').replaceChildren(LockIn.sprite.build(mood.key, LockIn.progress.lookFor(ch.level)));
+    $('sprite').replaceChildren(LockIn.sprite.build(mood.key, LockIn.progress.lookFor(ch.level), ch.life || 1));
     const moodEl = $('mood');
     moodEl.textContent = mood.label;
     moodEl.className = `mood ${mood.key}`;
@@ -80,17 +80,31 @@
       segs.push(seg);
     }
     bar.replaceChildren(...segs);
-    $('hpLine').textContent = hpLine(ch.hp_counts || {});
+    bar.dataset.level = hp === null ? 'none' : hp / max > 0.55 ? 'high' : hp / max >= 0.3 ? 'mid' : 'low';
+    $('hpLine').textContent = hpLine(ch);
   }
 
-  function hpLine(counts) {
-    const g = counts.green || 0;
-    const y = counts.yellow || 0;
-    const r = counts.red || 0;
-    const total = g + y + r;
-    const base = `Last 7 days: ${g} green, ${y} yellow, ${r} red`;
-    if (total === 0) return `${base}. No finished days yet.`;
-    return `${base} → 100 × (${g} + ${fmt.num(y / 2)}) / ${total}`;
+  /** "HP today: -8, +3 healed. Yellow -2, red -6 to -14, ..." from character.hp_days and hp_rules. */
+  function hpLine(ch) {
+    const days = ch.hp_days || [];
+    const today = days[days.length - 1];
+    const rules = ch.hp_rules;
+    const parts = [];
+    if (today && today.died) {
+      parts.push(`HP hit 0 today. ${ch.name} starts tomorrow with full HP.`);
+    } else if (today && (today.damage || today.heal)) {
+      const bits = [];
+      if (today.damage) bits.push(`−${today.damage}`);
+      if (today.heal) bits.push(`+${today.heal} healed`);
+      parts.push(`HP today: ${bits.join(', ')}.`);
+    } else {
+      parts.push('HP today: no change yet.');
+    }
+    if (today && today.level_up) parts.push('Level up refilled HP.');
+    if (rules) {
+      parts.push(`Yellow −${rules.yellow}, red −${rules.red} to −${rules.red + rules.red_extra} (worse = more), each check +${rules.heal_check}. A level-up refills HP; at 0 HP ${ch.name} goes to the graveyard.`);
+    }
+    return parts.join(' ');
   }
 
   function renderXp(ch) {
@@ -287,7 +301,12 @@
     inner.appendChild(el('div', 'detail-sub', detailSub(habit, day)));
     inner.appendChild(el('hr'));
     const dl = el('dl');
-    [['Points', pointsText(habit, day), ''], ['Streak', streakText(day), ''], ['Rule', habit.rule, 'rule']]
+    const rows = [['Points', pointsText(habit, day), ''], ['Streak', streakText(day), '']];
+    if (typeof day.damage === 'number' && day.scored !== false && FINAL.includes(day.status)) {
+      rows.push(['HP', day.damage ? `−${day.damage} HP` : 'No damage', '']);
+    }
+    rows.push(['Rule', habit.rule, 'rule']);
+    rows
       .forEach(([k, v, cls]) => { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', cls, v)); });
     inner.appendChild(dl);
     if (detailAddOn) detailAddOn(inner, habit, day, state);
@@ -355,6 +374,13 @@
   function renderReward(diff) {
     const box = $('reward');
     if (!diff) { box.hidden = true; return; }
+    if (diff.died) {
+      $('rewardTitle').textContent = `${diff.fallen} fell. ${diff.name} rises.`;
+      $('rewardText').textContent = `HP hit 0, so ${diff.fallen} went to the graveyard. ${diff.name} starts at Lv 1 with full HP.`;
+      box.classList.remove('level-up');
+      box.hidden = false;
+      return;
+    }
     const parts = diff.skills.map((s) => `${s.key} +${s.delta}`);
     if (diff.levelUp && diff.xp > 0) parts.unshift(`+${diff.xp} XP`);
     if (diff.unlocked.length) parts.push(`Unlocked: ${diff.unlocked.join(', ')}`);

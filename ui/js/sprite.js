@@ -57,6 +57,28 @@
   ];
   const LOOK_COLORS = { Y: '#f4cc4c', R: '#e8735f' };
 
+  // Each new life (after the graveyard) gets a different body: skin color plus a topper in the two
+  // spare rows above the head. A crown (Lv 7) replaces the topper.
+  const TOPPERS = {
+    sprout: [[7, 0, 'G'], [9, 0, 'G'], [8, 1, 'G']],
+    ears: [[4, 0, 'O'], [4, 1, 'O'], [5, 1, 'S'], [11, 0, 'O'], [11, 1, 'O'], [10, 1, 'S']],
+    antenna: [[8, 0, 'R'], [8, 1, 'O']],
+    bow: [[6, 0, 'P'], [6, 1, 'P'], [7, 1, 'O'], [8, 1, 'O'], [9, 0, 'P'], [9, 1, 'P']],
+  };
+  const VARIANTS = [
+    { name: 'classic', colors: {} },
+    { name: 'mint', colors: { S: '#c4e8b4' }, topper: 'sprout' },
+    { name: 'lilac', colors: { S: '#dccaf2' }, topper: 'ears' },
+    { name: 'sky', colors: { S: '#c3e1f6' }, topper: 'antenna' },
+    { name: 'rose', colors: { S: '#f8c9d2' }, topper: 'bow' },
+  ];
+  const TOPPER_COLORS = { G: '#5aa04a', P: '#e86f9a' };
+
+  function variantFor(life) {
+    const n = Math.max(1, Math.floor(Number(life) || 1));
+    return VARIANTS[(n - 1) % VARIANTS.length];
+  }
+
   function rect(x, y, fill) {
     const r = document.createElementNS(SVG_NS, 'rect');
     r.setAttribute('x', x);
@@ -86,14 +108,18 @@
    * Returns an <svg> of the character. moodKey picks the face (falls back to "unknown");
    * look ({ band, star, crown, name } from LockIn.progress.lookFor) picks the level cosmetics.
    */
-  function build(moodKey, look) {
+  function build(moodKey, look, life) {
     const mood = MOODS[moodKey] || MOODS.unknown;
     const gear = look || {};
-    const colors = Object.assign({}, BASE_COLORS, LOOK_COLORS, mood.colors, gear.band ? { H: gear.band } : {});
+    const variant = variantFor(life);
+    // Drained/unknown pale the classic skin only; other bodies keep their color (dimmed by CSS where needed).
+    const moodColors = variant.colors.S ? Object.assign({}, mood.colors, { S: variant.colors.S }) : mood.colors;
+    const colors = Object.assign({}, BASE_COLORS, LOOK_COLORS, TOPPER_COLORS, variant.colors, moodColors,
+      gear.band ? { H: gear.band } : {});
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', `0 0 ${W} ${BODY.length + HEAD_TOP}`);
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `Character, mood: ${moodKey || 'unknown'}${gear.name ? `, wearing ${gear.name}` : ''}`);
+    svg.setAttribute('aria-label', `Character (${variant.name}), mood: ${moodKey || 'unknown'}${gear.name ? `, wearing ${gear.name}` : ''}`);
     const body = document.createElementNS(SVG_NS, 'g');
     body.setAttribute('transform', `translate(0 ${HEAD_TOP})`);
     body.appendChild(group('', bodyPixels().concat(gear.star ? STAR_PIN : []), colors));
@@ -102,6 +128,7 @@
     body.appendChild(group('eyes-closed', mood.closed, colors));
     svg.appendChild(body);
     if (gear.crown) svg.appendChild(group('', CROWN, colors));
+    else if (variant.topper) svg.appendChild(group('', TOPPERS[variant.topper], colors));
     return svg;
   }
 
